@@ -5,7 +5,7 @@
 #
 #   AutoClaw -> http://127.0.0.1:8799/v1 -> https://opencode.ai/zen/go/v1
 #
-# UPSTREAM MODEL ID: hy4-flash-free  (verified 2026-11-29, go-plus, list_cost 0)
+# UPSTREAM MODEL ID: hy4-flash  (verified 2026-11-29, go-plus, list_cost 0)
 #
 # Usage (in this directory):  .\start-shim-opencode-hy4-flash.ps1
 
