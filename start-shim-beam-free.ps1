@@ -49,7 +49,7 @@ while ($true) {
     $startedAt = Get-Date
 
     try {
-        & node server.js
+        & node server-beam.js
         $exit = $LASTEXITCODE
     } catch {
         $exit = -1
