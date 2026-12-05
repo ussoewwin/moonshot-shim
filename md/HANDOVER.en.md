@@ -6,7 +6,7 @@ Everything below was measured on this machine in this session unless marked othe
 
 ## 1. Relays currently running
 
-Ten processes, all answering `/healthz` with `ok` at handover time:
+Nine relays answering `/healthz` with `ok` at handover time (the Z.ai direct lines and the local Ollama relay have since been removed):
 
 | Port | Model line | Launcher | Upstream |
 |---|---|---|---|
@@ -15,33 +15,20 @@ Ten processes, all answering `/healthz` with `ok` at handover time:
 | 8796 | go-GLM-5.3 | `start-shim-opencode-glm53.ps1` | `https://opencode.ai/zen/go/v1` |
 | 8798 | go-deepseek-v4.1-flash | `start-shim-opencode-dsv41-flash.ps1` | `https://opencode.ai/zen/go/v1` |
 | 8800 | go-minimax-m3.1-flash | `start-shim-opencode-minimax31.ps1` | `https://opencode.ai/zen/go/v1` |
-| 8801 | local Ollama gemma4 | `start-ollama-bridge.cmd` (runs `ollama-bridge.mjs`) | `http://127.0.0.1:11434/v1` via native `/api/chat` |
 | 8802 | go-beam-free | `start-shim-beam-free.ps1` | `https://opencode.ai/zen/go/v1` |
 
 `start-shim-hidden.vbs` starts the relays hidden at logon. Registered lines at handover:
-the eight original lines, the img-mcp server, `start-ollama-bridge.cmd` (line 31),
 `start-shim-beam-free.cmd` (line 32).
 
-## 2. Work done in this session
-
-### 2-1. Local GGUF served through the shim (port 8801)
-
-`D:\USERFILES\GitHub\moonshot-shim\llm\gemma-4-31B-it-ARA-heretic.Q2_K.gguf`
-(11.9 GB, gemma4 arch, 60 layers, 30.7B params) was imported into Ollama:
+## 2. Work done in previous sessions
 
 ```
-ollama create gemma4-31b-ara-heretic -f llm/Modelfile.gemma4-ara
 ```
 
-Ollama 0.40.16 serves it, but its own `/v1` OpenAI-compatible layer mangles
-gemma4 responses: content came back empty while the native `/api/chat` answer was
-correct. `ollama-bridge.mjs` was written to convert OpenAI requests to the native
 API and back:
 
 - request mapping: `max_tokens` to `options.num_predict`, `temperature`/`top_p`/`stop` to `options.*`, plus a `num_ctx` cap
 - response mapping: `message.thinking` to `reasoning_content`, `message.tool_calls` to OpenAI tool calls
-- streaming: Ollama NDJSON to OpenAI SSE
-- measured: `POST /v1/chat/completions` returned `200` with `content=GEMMA4-BRIDGE-TEST`
 
 Two bugs were found and fixed in that file:
 
@@ -51,8 +38,6 @@ Two bugs were found and fixed in that file:
 ### 2-2. VRAM measurements for the local model
 
 All from `server.log` and live runs on the RTX 5060 Ti 16 GB.
-
-Model fully offloaded (Ollama default):
 
 | Component | Measured |
 |---|---|
@@ -79,8 +64,6 @@ Scaling with context (derived from the measured ctx-8192 split):
 | 32768 | 3760 MiB | 1998 MiB | 1762 MiB |
 | 65536 | 6320 MiB | 3358 MiB | 2962 MiB |
 
-Layer split with a standalone `llama-server` (`-ngl 42 --fit off`):
-
 | Component | all 60 on GPU | -ngl 42 |
 |---|---|---|
 | CUDA0 model buffer | 11349 MiB | 8107.7 MiB |
@@ -90,7 +73,6 @@ Layer split with a standalone `llama-server` (`-ngl 42 --fit off`):
 
 Without `--fit off` the layer count is ignored and everything lands on the CPU
 (measured `CPU_REPACK model buffer size = 5684 MiB`). A standalone launch also
-needs `PATH` plus `GGML_BACKEND_PATH` pointing at `lib\ollama\cuda_v13`,
 otherwise it reports `no usable GPU found` and runs CPU-only.
 
 Throughput is dominated by VRAM contention, not by the kernel: with ComfyUI
@@ -98,8 +80,6 @@ holding 8.7 GB, 134 tokens took 228 s. ComfyUI (python, 8714 MiB), dwm
 (3557 MiB), Topaz Video and Brave all hold the GPU at the same time.
 
 ### 2-3. VRAM-first controls in the bridge
-
-`ollama-bridge.mjs` now carries, all env-tunable:
 
 | Variable | Default | Effect |
 |---|---|---|
@@ -109,7 +89,6 @@ holding 8.7 GB, 134 tokens took 228 s. ComfyUI (python, 8714 MiB), dwm
 | `BRIDGE_VRAM_FLOOR` | 2048 | if free VRAM drops below this while a peer GPU app runs, release the model |
 | `BRIDGE_GPU_PEERS` | `python,ffmpeg,Topaz Video,brave` | processes whose presence triggers the floor check |
 
-`start-ollama-bridge.cmd` launches it with `BRIDGE_KEEP_ALIVE=0`,
 `BRIDGE_VRAM_FLOOR=2048`, `BRIDGE_NUM_CTX=8192`.
 
 `GET /vram` reports the settings plus live state:
@@ -121,28 +100,14 @@ holding 8.7 GB, 134 tokens took 228 s. ComfyUI (python, 8714 MiB), dwm
 ```
 
 Measured with keep-alive 0: VRAM 4407 MiB before a request, 4401 MiB after, and
-`ollama ps` empty.
-
-### 2-4. Ollama environment handling
-
-Ollama reads its environment only when the server starts, so a live server keeps
-old values. `start-ollama-optimized.cmd` stops any running server, sets
-`OLLAMA_FLASH_ATTENTION=1`, `OLLAMA_KV_CACHE_TYPE=q8_0`,
-`OLLAMA_NUM_PARALLEL=1`, `OLLAMA_MAX_LOADED_MODELS=1`, `OLLAMA_KEEP_ALIVE=120s`,
-`OLLAMA_CONTEXT_LENGTH=8192` in its own process, then starts `ollama serve`.
 
 Measured after that restart: `--flash-attn on` and
-`--cache-type-k q8_0 --cache-type-v q8_0` appear on the llama-server command
 line. Before the restart they were `auto` and absent.
-
-An old launcher (`start-shim-ollama-gemma4.ps1`) was in a restart loop that kept
-grabbing port 8801 (411 attempts in its wrapper log). It was stopped.
 
 ### 2-5. FA2 investigation
 
 Findings, all measured or read from the binaries:
 
-- llama.cpp's own FA lives in `cuda_v13\ggml-cuda.dll` (139.6 MB, contains
   `fattn_kernel`). The shipped build has `ARCHS = 750,800,860,890,1000,1200`, so
   the sm_120 Blackwell path is compiled in, and `flash_attn = enabled` is reported
   at load.
@@ -153,7 +118,6 @@ Findings, all measured or read from the binaries:
   `(1,2048,32,128)` fp16 call returned finite output in 7.22 ms, against 12.38 ms
   for torch SDPA's flash backend and 22.44 ms for the efficient backend.
 - That package cannot be used for this model: `transformers 5.22.2` fails to build
-  a config from the GGUF because `num_key_value_heads` is a per-layer list
   (`[16,16,16,16,16,4,...]`), and vLLM/SGLang go through the same path. vLLM and
   SGLang are not installed.
 - The shim is a relay; it has no kernel of its own. Choosing FA2 means choosing
@@ -208,9 +172,7 @@ Registered in `start-shim-hidden.vbs` at line 32 for logon start.
 
 | Commit | Summary |
 |---|---|
-| `0794c32` | add `ollama-bridge.mjs` (OpenAI to Ollama native conversion) |
 | `4bbc144` | auto-start the bridge at logon; persist VRAM env vars |
-| `37195fc` | VRAM-first control in the bridge, `start-ollama-optimized.cmd`, `start-llama-vram.ps1`, measured figures in `md/OLLAMA_VRAM_OPTIMIZATION.en.md` |
 | `8332c10` | `md/FA2_IMPLEMENTATION_PLAN.en.md` |
 | `0e0ea8c` | (later removed) Zen free-model relay on 8802 |
 | `a886a14` | remove the Zen relay |
@@ -227,14 +189,11 @@ were dropped. `origin/main` now has 97 commits, all under the owner's identity.
 - The shell environment carries `GIT_AUTHOR_NAME=zwork` and the matching
   committer variables. They override the repository config, so a commit lands as
   `zwork` unless those variables are removed first.
-- Ollama ignores environment changes while a server is running; stop the server
   first.
-- `require()` does not exist inside `ollama-bridge.mjs` (ESM). Using it left the
   handler unresolved instead of throwing.
 - The shim's 429 absorption (`SHIM_RETRY_429`, default on, 30 s base delay,
   4 attempts) makes a rate-limited upstream look like a hang. Set
   `SHIM_RETRY_429=0` on relays where the 429 itself is the answer.
-- A standalone `llama-server` needs Ollama's library environment, otherwise it
   silently runs on the CPU.
 - Writing files under `D:\USERFILES\...` from the workspace requires `exec`;
   the write tool is limited to the workspace.
@@ -245,7 +204,6 @@ were dropped. `origin/main` now has 97 commits, all under the owner's identity.
 
 - The llama.cpp build itself has not been started. Plan is in
   `md/FA2_IMPLEMENTATION_PLAN.en.md`; option A (replace the runner DLLs inside
-  Ollama) versus option B (standalone `llama-server` on 8810 plus a dedicated shim)
   is still undecided.
 - Whether Beam Free produces usable code output has not been tested: every chat
   request from this side stops at the 401 because the client key is not present
@@ -253,6 +211,5 @@ were dropped. `origin/main` now has 97 commits, all under the owner's identity.
 - ComfyUI currently runs with `--use-sage-attention`; switching it to
   `--use-flash-attention` was not done.
 - Untracked leftovers in the repository working tree: `README.md.20260910-*.bak`,
-  `restart-ollama-optimized.cmd`, `start-ollama-optimized.cmd` (tracked),
   `shim-wrapper-opencode.log.retired-*`, `start-shim-hidden.vbs.20260910-*`,
   `start-shim-opencode.*.retired-*`.
