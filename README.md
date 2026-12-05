@@ -152,7 +152,7 @@ All settings are environment variables:
 
 ## Cache hit rate
 
-Both providers cache the conversation **prefix** automatically. Every request the shim logs a line like:
+The upstreams cache the conversation **prefix** automatically. Every request the shim logs a line like:
 
 ```
 POST /v1/chat/completions -> 200 2553ms model=glm-5.3 msgs=5 patched=1 stream=false prompt=150 cached=120 fresh=30 reasoning=10 comp=20 hit=80.0%
