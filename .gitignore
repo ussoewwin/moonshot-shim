@@ -40,8 +40,6 @@ shim-wrapper-opencode-kimi.log
 shim-guard.log
 shim-guard.heads
 
-# Local GGUF models (too large for git)
-llm/
 
 # llama-server VRAM experiment logs
 llama-server-vram.log*
