@@ -51,7 +51,6 @@ longer existed after the unit-length refactor. Every request that triggered
 padding raised a `ReferenceError`, the relay never wrote a response, and the
 client timed out.
 
-Measured with the defect present: 8795 (qwen3.8-flash) no response within
 240 s with padding against 1 s without; 8794 (kimi-k3.1-pro) no response
 within 60 s with padding against 2 s without.
 
@@ -74,7 +73,6 @@ consecutive requests, second request reported.
 |---|---|---|---|---|---|---|
 | 8793 | glm-5.3-flash | 5342 | word | 5,682 | 5,440 | 95.8% |
 | 8794 | kimi-k3.1-pro | 10168 | sentence | 5,284 | 5,120 | 96.9% |
-| 8795 | qwen3.8-flash | 3200 | word | 3,227 | 3,072 | 95.2% |
 | 8796 | glm-5.4 | 5800 | word | 6,214 | 6,208 | 99.9% |
 | 8798 | deepseek-v4.1-flash | 5800 | word | 6,231 | 6,144 | 98.6% |
 | 8799 | hy4-flash | not set | - | 462 | 0 | 0% |

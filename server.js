@@ -995,7 +995,7 @@ if (SHIM_SECRET && (!suppliedKey || !crypto.timingSafeEqual(suppliedDigest, expe
       delete json.thinking;
     } else if (json && typeof json === 'object' && FORCE_THINKING_MODE === 'off') {
       // thinking.type:"disabled" — GLM-5.3+ ignores it (Z.ai migration guide) but
-      // DeepSeek honours it (proven reasoning=0 on go-fast 8795). go-fast GLM is retired.
+      // DeepSeek honours it. go-fast GLM is retired.
       json.thinking = { type: 'disabled' };
     } else if (json && typeof json === 'object' && FORCE_THINKING_MODE && !json.thinking) {
       json.thinking = { type: FORCE_THINKING_MODE };
