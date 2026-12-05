@@ -62,7 +62,7 @@ On Windows, use the bundled launchers (each auto-restarts the process if it cras
 - `start-shim-opencode-dsv41-flash.cmd` — OpenCode Go (DeepSeek V4.1 Flash, upstream id `deepseek-flash`) relay on port `8798` (`start-shim-opencode-dsv41-flash.ps1`).
 - `start-shim-opencode-hy4-flash.cmd` — OpenCode Go (Hy4 Flash, upstream id `hy4-flash-free`) relay on port `8799` (`start-shim-opencode-hy4-flash.ps1`).
 - `start-shim-opencode-minimax31.cmd` — OpenCode Go (MiniMax M3.1 Flash) relay on port `8800` (`start-shim-opencode-minimax31.ps1`).
-- `start-shim-ollama-bridge.cmd` — local Ollama (gemma4-31b-ara-heretic) bridge on port `8801` (`ollama-bridge.mjs`, runs via `start-ollama-bridge.cmd`).
+- `start-ollama-bridge.cmd` — local Ollama (gemma4-31b-ara-heretic) bridge on port `8801` (`ollama-bridge.mjs`).
 - `start-shim-beam-free.cmd` — OpenCode Go (Beam Free, upstream id `beam-free`, model pinned) relay on port `8802` (`start-shim-beam-free.ps1`).
 - `start-shim-qwen4-max.cmd` — OpenCode Go (Qwen4 Max, upstream id `qwen4-max`, model pinned) relay on port `8803` (`start-shim-qwen4-max.ps1`). Paid model: $1.50 input / $4.50 output per 1M tokens, drawn from the Go Plus allowance.
 - `start-shim-hidden.vbs` — starts **all ten relays + the img-mcp server + the ollama bridge** hidden at logon; place in `shell:startup` for logon auto-start.
@@ -138,7 +138,7 @@ All settings are environment variables:
 | `SHIM_RETRY429_MAX_MS` | `240000` | Cap for 429-retry backoff (ms) |
 | `SHIM_RETRY429_ATTEMPTS` | `4` | Max 429/503 retries per request |
 | `SHIM_FORCE_THINKING` | *(auto)* | `enabled`/`disabled`/`off` = force `thinking:{type}` on every body (`off` writes `disabled` — honoured by DeepSeek, **ignored by GLM-5.3+**); empty = auto (inject `enabled` only when `SHIM_TARGET` matches `z.ai`/`bigmodel`). **All production launchers set `enabled`.** |
-| `SHIM_REASONING_EFFORT` | *(empty)* | If set (e.g. `low`), forces `reasoning_effort` on every body. Z.ai docs: GLM-5.3/FLASH support `max`/`high`/`low` only; `low` = mild inference (cheapest official thought mode). (Previously set by the now-removed `start-shim-zai-low.cmd`; no production launcher sets it after the Z.ai relays were retired.) |
+| `SHIM_REASONING_EFFORT` | *(empty)* | If set (e.g. `low`), forces `reasoning_effort` on every body. Z.ai docs: GLM-5.3/FLASH support `max`/`high`/`low` only; `low` = mild inference (cheapest official thought mode). |
 | `SHIM_LOG` | `./moonshot-shim.log` | Log file path |
 | `SHIM_DEBUG` | *(unset)* | `1` = verbose patching logs |
 | `SHIM_GUARD` | `off` | `log` = inspect assistant tool-call arguments for no-provenance URLs, fetch-exec shapes (`curl\|sh` etc.), and credential paths; findings appended to `shim-guard.log`. Inspection only - traffic is never mutated. Any other value aborts startup |
