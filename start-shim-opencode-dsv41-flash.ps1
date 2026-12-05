@@ -6,8 +6,6 @@
 #   AutoClaw -> http://127.0.0.1:8798/v1 -> https://opencode.ai/zen/go/v1
 #
 # UPSTREAM MODEL ID: deepseek-flash  (AutoClaw display name: go-deepseek-v4.1-flash)
-# Do NOT confuse this line with 8792 (start-shim-opencode.ps1), which routes the
-# separate upstream model deepseek-v4-flash, or with 8791 (DeepSeek direct API).
 # The upstream catalog has no id "deepseek-v4.1-flash"; only "deepseek-flash" works.
 #
 # Like the glm/kimi/qwen go lines this instance forces thinking injection

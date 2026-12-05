@@ -10,12 +10,10 @@ Ten processes, all answering `/healthz` with `ok` at handover time:
 
 | Port | Model line | Launcher | Upstream |
 |---|---|---|---|
-| 8789 | Z.ai GLM | `start-shim-zai.ps1` | `https://api.z.ai/api/coding/paas/v4` |
 | 8793 | go-GLM-5.3-Flash | `start-shim-opencode-glm.ps1` | `https://opencode.ai/zen/go/v1` |
 | 8794 | go-Kimi (kimi-k3.1-pro) | `start-shim-opencode-kimi.ps1` | `https://opencode.ai/zen/go/v1` |
 | 8795 | go-qwen3.8-flash | `start-shim-opencode-qwen.ps1` | `https://opencode.ai/zen/go/v1` |
 | 8796 | go-GLM-5.3 | `start-shim-opencode-glm53.ps1` | `https://opencode.ai/zen/go/v1` |
-| 8797 | Z.ai GLM-5.3-Flash low | `start-shim-zai-low.ps1` | `https://api.z.ai/api/coding/paas/v4` |
 | 8798 | go-deepseek-v4.1-flash | `start-shim-opencode-dsv41-flash.ps1` | `https://opencode.ai/zen/go/v1` |
 | 8800 | go-minimax-m3.1-flash | `start-shim-opencode-minimax31.ps1` | `https://opencode.ai/zen/go/v1` |
 | 8801 | local Ollama gemma4 | `start-ollama-bridge.cmd` (runs `ollama-bridge.mjs`) | `http://127.0.0.1:11434/v1` via native `/api/chat` |
