@@ -1,6 +1,6 @@
 # moonshot-shim
 
-A tiny local HTTP proxy that lets any **OpenAI-compatible client** (AutoClaw, Cline, etc.) use **reasoning models** — the **OpenCode Go** catalog (GLM, Kimi K3, DeepSeek V4.1 Flash, Hy4 Flash, MiniMax M3.1 Flash, MiniMax M4, Beam), Moonshot's API, or a local Ollama model — with **tool calling**, while keeping the **context-cache hit rate** as high as possible. It also carries an optional **release-time guard** that inspects what a model is about to hand to a tool.
+A tiny local HTTP proxy that lets any **OpenAI-compatible client** (AutoClaw, Cline, etc.) use **reasoning models** — the **OpenCode Go** catalog (GLM, Kimi K3, DeepSeek V4.1 Flash, Hy4 Flash, MiniMax M3.1 Flash, MiniMax M4, Beam) and Moonshot's API — with **tool calling**, while keeping the **context-cache hit rate** as high as possible. It also carries an optional **release-time guard** that inspects what a model is about to hand to a tool.
 
 ```
 client ──▶ http://127.0.0.1:8793/v1 ──▶ https://opencode.ai/zen/go/v1         (GLM-5.3-Flash via OpenCode Go, thinking stripped)
@@ -9,7 +9,6 @@ client ──▶ http://127.0.0.1:8796/v1 ──▶ https://opencode.ai/zen/go/v
 client ──▶ http://127.0.0.1:8798/v1 ──▶ https://opencode.ai/zen/go/v1         (DeepSeek V4.1 Flash via OpenCode Go, upstream id deepseek-flash, thinking forced)
 client ──▶ http://127.0.0.1:8799/v1 ──▶ https://opencode.ai/zen/go/v1         (Hy4 Flash via OpenCode Go, model id passed through, thinking forced)
 client ──▶ http://127.0.0.1:8800/v1 ──▶ https://opencode.ai/zen/go/v1         (MiniMax M3.1 Flash via OpenCode Go, thinking forced)
-client ──▶ http://127.0.0.1:8801/v1 ──▶ http://127.0.0.1:11434/v1           (local Ollama, gemma4-31b-ara-heretic via ollama-bridge.mjs)
 client ──▶ http://127.0.0.1:8802/v1 ──▶ https://opencode.ai/zen/go/v1         (beam-contributor via OpenCode Go, model pinned)
 client ──▶ http://127.0.0.1:8803/v1 ──▶ https://opencode.ai/zen/go/v1         (MiniMax M4 via OpenCode Go, model pinned)
 client ──▶ http://127.0.0.1:8787/v1 ──▶ https://api.moonshot.ai/v1           (Moonshot direct via the generic launcher)
@@ -45,7 +44,6 @@ This shim sits in front of the provider and patches the outgoing request so mult
 ## Requirements
 
 - Node.js ≥ 20 (tested on Node 22)
-- API keys for the upstreams you use (OpenCode Go, Moonshot); the local Ollama bridge needs none
 
 ## Quick start
 
@@ -61,12 +59,9 @@ On Windows, use the bundled launchers (each auto-restarts the process if it cras
 - `start-shim-opencode-dsv41-flash.cmd` — OpenCode Go (DeepSeek V4.1 Flash, upstream id `deepseek-flash`) relay on port `8798` (`start-shim-opencode-dsv41-flash.ps1`).
 - `start-shim-opencode-hy4-flash.cmd` — OpenCode Go (Hy4 Flash, model id passed through) relay on port `8799` (`start-shim-opencode-hy4-flash.ps1`).
 - `start-shim-opencode-minimax31.cmd` — OpenCode Go (MiniMax M3.1 Flash) relay on port `8800` (`start-shim-opencode-minimax31.ps1`).
-- `start-ollama-bridge.cmd` — local Ollama (gemma4-31b-ara-heretic) bridge on port `8801` (`ollama-bridge.mjs`).
 - `start-shim.cmd` / `start-shim.ps1` — generic Moonshot relay on port `8787` (`http://127.0.0.1:8787/v1` → `https://api.moonshot.ai/v1`); port and target follow `SHIM_PORT` / `SHIM_TARGET`.
-- `start-shim-ollama-gemma4.cmd` / `.ps1` — alternative `8801` launcher that relays to the local Ollama OpenAI-compatible endpoint (`http://127.0.0.1:11434/v1`) instead of the native `/api/chat` bridge.
 - `start-shim-beam-free.cmd` — OpenCode Go (Beam, upstream id `beam-contributor`, model pinned) relay on port `8802` (`start-shim-beam-free.ps1`).
 - `start-shim-qwen4-max.cmd` — OpenCode Go (MiniMax M4, upstream id `minimax-m4`, model pinned) relay on port `8803` (`start-shim-qwen4-max.ps1`).
-- `start-shim-hidden.vbs` — starts **all eight relays + the img-mcp server + the ollama bridge** hidden at logon; place in `shell:startup` for logon auto-start.
 - `start-img-mcp.cmd` — image-recognition MCP server on port `19690` (see [MCP.md](./MCP.md)).
 - `set-reasoning.cmd` / `set-reasoning.mjs` — one-shot helper that flips `reasoning: false -> true` for every custom-provider model in AutoClaw's config files (`settings.json` `models.catalog`, `openclaw.json`, `openclaw.runtime.json`). AutoClaw's UI has no reasoning toggle for custom models, and a `reasoning: false` model hides thinking output even when the provider emits it. Run while AutoClaw is closed, then restart AutoClaw:
 
@@ -92,7 +87,6 @@ The shim is target-agnostic — run one instance per provider, each on its own p
 | OpenCode Go (Kimi, currently kimi-k3.1-pro) | `start-shim-opencode-kimi.cmd` | `8794` | `https://opencode.ai/zen/go/v1` |
 | OpenCode Go (GLM-5.4, model pinned) | `start-shim-opencode-glm53.cmd` | `8796` | `https://opencode.ai/zen/go/v1` |
 | OpenCode Go (MiniMax M3.1 Flash) | `start-shim-opencode-minimax31.cmd` | `8800` | `https://opencode.ai/zen/go/v1` |
-| local Ollama (gemma4-31b-ara-heretic) | `start-ollama-bridge.cmd` | `8801` | `http://127.0.0.1:11434/v1` (native `/api/chat`) |
 | Moonshot (generic launcher) | `start-shim.cmd` | `8787` | `https://api.moonshot.ai/v1` |
 | OpenCode Go (Beam, model pinned) | `start-shim-beam-free.cmd` | `8802` | `https://opencode.ai/zen/go/v1` |
 | OpenCode Go (MiniMax M4, model pinned) | `start-shim-qwen4-max.cmd` | `8803` | `https://opencode.ai/zen/go/v1` |
@@ -109,7 +103,6 @@ Set your client's **OpenAI base URL** to the shim's `/v1` endpoint and keep usin
 - OpenCode Go (Kimi, currently kimi-k3.1-pro) → `http://127.0.0.1:8794/v1`
 - OpenCode Go (GLM-5.4, model pinned) → `http://127.0.0.1:8796/v1`
 - OpenCode Go (MiniMax M3.1 Flash) → `http://127.0.0.1:8800/v1`
-- local Ollama (gemma4-31b-ara-heretic) → `http://127.0.0.1:8801/v1`
 - Moonshot direct (generic launcher) → `http://127.0.0.1:8787/v1`
 - OpenCode Go (Beam, model pinned) → `http://127.0.0.1:8802/v1`
 - OpenCode Go (MiniMax M4, model pinned) → `http://127.0.0.1:8803/v1`
