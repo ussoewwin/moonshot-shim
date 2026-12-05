@@ -27,6 +27,7 @@ $env:SHIM_TARGET = 'https://opencode.ai/zen/go/v1'
 $env:SHIM_FORCE_THINKING = 'enabled'  # match glm/kimi/qwen go lines: inject {"thinking":{"type":"enabled"}} on every body
 $env:SHIM_LOOPBACK_ONLY = '1'  # hardening: reject non-loopback clients
 $env:SHIM_REDACT_TAIL   = '1'  # hardening: redact secrets in newest message only (prefix untouched -> cache preserved)
+$env:SHIM_CACHE_MIN_TOKENS = '5800'
 
 $wrapperLog = Join-Path $PSScriptRoot 'shim-wrapper-opencode-dsv41-flash.log'
 

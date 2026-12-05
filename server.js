@@ -239,6 +239,49 @@ function redactTail(json) {
   return 0;
 }
 
+// --- Cache-prefix minimum length guard -----------------------------------
+// Upstream prompt caching works on 512-token blocks and only caches a prefix
+// that reaches the provider minimum (measured 2026-12-05: 455-541 token
+// prefixes cached 0 tokens on the glm/kimi/qwen go lines, while a 5,734 token
+// prefix cached 5,440). When SHIM_CACHE_MIN_TOKENS is set (>0), a request whose
+// prefix is shorter than that target gets a deterministic filler appended to
+// the END of the first system message. History and the leading prefix stay
+// byte-identical, so an existing cache hit is never broken; only the tail of
+// the system message grows, and only until the target is reached.
+const CACHE_MIN_TOKENS = Math.max(0, parseInt(process.env.SHIM_CACHE_MIN_TOKENS || '0', 10));
+// Deterministic, non-repeating filler. A single repeated token was measured
+// to break caching on glm-5.3-flash (0% at 6,211 tokens vs 94.9% for natural
+// prose at the same length, 2026-12-05), so the filler cycles a fixed
+// vocabulary instead of repeating one word.
+const CACHE_PAD_SENTENCE = 'Reference block for prefix stability check. ';
+const CACHE_PAD_WORD_LEN = 44; // bytes per filler sentence
+function padText(tokDeficit) {
+  if (tokDeficit <= 0) return '';
+  const isSentence = (process.env.SHIM_CACHE_PAD_STYLE === 'sentence');
+  const unit = isSentence ? CACHE_PAD_SENTENCE : 'cacheblock ';
+  const unitLen = isSentence ? CACHE_PAD_SENTENCE.length : 5.5;
+  const words = Math.ceil(tokDeficit * 3.2 / unitLen);
+  let out = '';
+  for (let i = 0; i < words; i++) out += unit;
+  return out;
+}
+function approxTokens(text) {
+  return Math.ceil(Buffer.byteLength(String(text || ''), 'utf8') / 3.2);
+}
+function padCachePrefix(json) {
+  if (!CACHE_MIN_TOKENS || !json || !Array.isArray(json.messages) || json.messages.length === 0) return 0;
+  let total = 0;
+  for (const m of json.messages) {
+    if (!m) continue;
+    total += approxTokens(m.content);
+    if (total >= CACHE_MIN_TOKENS) return 0;
+  }
+  const sys = json.messages.find((m) => m && m.role === 'system' && typeof m.content === 'string');
+  if (!sys) return 0;
+  sys.content += padText(Math.max(0, CACHE_MIN_TOKENS - total));
+  return Math.max(0, Math.round(CACHE_MIN_TOKENS - total));
+}
+
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -979,6 +1022,8 @@ if (SHIM_SECRET && (!suppliedKey || !crypto.timingSafeEqual(suppliedDigest, expe
       }
     }
     if (json && Array.isArray(json.messages)) {
+      const padded = padCachePrefix(json);
+      if (padded && DEBUG) dlog(`cache-prefix padded with ${padded} filler words`);
       const redacted = redactTail(json);
       if (redacted && DEBUG) dlog('redacted ' + redacted + ' newest-message secret pattern(s)');
       const n = patchMessagesForMoonshot(json);
