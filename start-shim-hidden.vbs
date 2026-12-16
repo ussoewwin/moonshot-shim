@@ -3,6 +3,7 @@
 '   - start-shim-opencode-glm.cmd (AutoClaw <-> OpenCode Go GLM relay, port 8793)
 '   - start-shim-opencode-minimax31.cmd (AutoClaw <-> OpenCode Go MiniMax M3.1 Flash relay, port 8800)
 '   - start-shim-opencode-dsv41-flash.cmd (AutoClaw <-> OpenCode Go DeepSeek V4.1 Flash relay, port 8798)
+'   - start-shim-opencode-dsv41-flash-fast.cmd (AutoClaw <-> OpenCode Go DeepSeek V4.1 Flash Fast relay, port 8799)
 '   - start-img-mcp.cmd          (img-recognition MCP server, port 19690)
 '
 ' NOTE: set-reasoning is intentionally NOT auto-run here: it rewrites
@@ -20,7 +21,7 @@ WshShell.Run Chr(34) & fso.BuildPath(baseDir, "start-shim-opencode-glm.cmd") & C
 WshShell.Run Chr(34) & fso.BuildPath(baseDir, "start-shim-opencode-kimi.cmd") & Chr(34), 0, False
 WshShell.Run Chr(34) & fso.BuildPath(baseDir, "start-shim-opencode-glm53.cmd") & Chr(34), 0, False
 WshShell.Run Chr(34) & fso.BuildPath(baseDir, "start-shim-opencode-dsv41-flash.cmd") & Chr(34), 0, False
-WshShell.Run Chr(34) & fso.BuildPath(baseDir, "start-shim-opencode-hy4-flash.cmd") & Chr(34), 0, False
+WshShell.Run Chr(34) & fso.BuildPath(baseDir, "start-shim-opencode-dsv41-flash-fast.cmd") & Chr(34), 0, False
 WshShell.Run Chr(34) & fso.BuildPath(baseDir, "start-shim-opencode-minimax31.cmd") & Chr(34), 0, False
 WshShell.Run Chr(34) & fso.BuildPath(baseDir, "start-img-mcp.cmd") & Chr(34), 0, False
 WshShell.Run Chr(34) & fso.BuildPath(baseDir, "start-shim-beam-free.cmd") & Chr(34), 0, False

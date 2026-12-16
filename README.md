@@ -1,13 +1,13 @@
 # moonshot-shim
 
-A tiny local HTTP proxy that lets any **OpenAI-compatible client** (AutoClaw, Cline, etc.) use **reasoning models** — the **OpenCode Go** catalog (GLM, Kimi K3, DeepSeek V4.1 Flash, Hy4 Flash, MiniMax M3.1 Flash, MiniMax M4, Beam) and Moonshot's API — with **tool calling**, while keeping the **context-cache hit rate** as high as possible. It also carries an optional **release-time guard** that inspects what a model is about to hand to a tool.
+A tiny local HTTP proxy that lets any **OpenAI-compatible client** (AutoClaw, Cline, etc.) use **reasoning models** — the **OpenCode Go** catalog (GLM, Kimi K3, DeepSeek V4.1 Flash, DeepSeek V4.1 Flash Fast, MiniMax M3.1 Flash, MiniMax M4, Beam) and Moonshot's API — with **tool calling**, while keeping the **context-cache hit rate** as high as possible. It also carries an optional **release-time guard** that inspects what a model is about to hand to a tool.
 
 ```
 client ──▶ http://127.0.0.1:8793/v1 ──▶ https://opencode.ai/zen/go/v1         (GLM-5.3-Flash via OpenCode Go, thinking stripped)
 client ──▶ http://127.0.0.1:8794/v1 ──▶ https://opencode.ai/zen/go/v1         (Kimi via OpenCode Go, currently kimi-k3.1-pro, thinking forced)
 client ──▶ http://127.0.0.1:8796/v1 ──▶ https://opencode.ai/zen/go/v1         (glm-5.4 via OpenCode Go, model pinned, thinking stripped)
 client ──▶ http://127.0.0.1:8798/v1 ──▶ https://opencode.ai/zen/go/v1         (DeepSeek V4.1 Flash via OpenCode Go, upstream id deepseek-flash, thinking forced)
-client ──▶ http://127.0.0.1:8799/v1 ──▶ https://opencode.ai/zen/go/v1         (Hy4 Flash via OpenCode Go, model id passed through, thinking forced)
+client ──▶ http://127.0.0.1:8799/v1 ──▶ https://opencode.ai/zen/go/v1         (DeepSeek V4.1 Flash Fast via OpenCode Go, model id passed through, thinking forced)
 client ──▶ http://127.0.0.1:8800/v1 ──▶ https://opencode.ai/zen/go/v1         (MiniMax M3.1 Flash via OpenCode Go, thinking forced)
 client ──▶ http://127.0.0.1:8802/v1 ──▶ https://opencode.ai/zen/go/v1         (beam-contributor via OpenCode Go, model pinned)
 client ──▶ http://127.0.0.1:8803/v1 ──▶ https://opencode.ai/zen/go/v1         (MiniMax M4 via OpenCode Go, model pinned)
@@ -57,7 +57,7 @@ On Windows, use the bundled launchers (each auto-restarts the process if it cras
 - `start-shim-opencode-kimi.cmd` — OpenCode Go (Kimi, currently kimi-k3.1-pro) relay on port `8794` (`start-shim-opencode-kimi.ps1`).
 - `start-shim-opencode-glm53.cmd` — OpenCode Go (GLM-5.4, upstream id `glm-5.4`, model pinned) relay on port `8796` (`start-shim-opencode-glm53.ps1`).
 - `start-shim-opencode-dsv41-flash.cmd` — OpenCode Go (DeepSeek V4.1 Flash, upstream id `deepseek-flash`) relay on port `8798` (`start-shim-opencode-dsv41-flash.ps1`).
-- `start-shim-opencode-hy4-flash.cmd` — OpenCode Go (Hy4 Flash, model id passed through) relay on port `8799` (`start-shim-opencode-hy4-flash.ps1`).
+- `start-shim-opencode-dsv41-flash-fast.cmd` — OpenCode Go (DeepSeek V4.1 Flash Fast, model id passed through) relay on port `8799` (`start-shim-opencode-dsv41-flash-fast.ps1`).
 - `start-shim-opencode-minimax31.cmd` — OpenCode Go (MiniMax M3.1 Flash) relay on port `8800` (`start-shim-opencode-minimax31.ps1`).
 - `start-shim.cmd` / `start-shim.ps1` — generic Moonshot relay on port `8787` (`http://127.0.0.1:8787/v1` → `https://api.moonshot.ai/v1`); port and target follow `SHIM_PORT` / `SHIM_TARGET`.
 - `start-shim-beam-free.cmd` — OpenCode Go (Beam, upstream id `beam-contributor`, model pinned) relay on port `8802` (`start-shim-beam-free.ps1`).
@@ -91,7 +91,7 @@ The shim is target-agnostic — run one instance per provider, each on its own p
 | OpenCode Go (Beam, model pinned) | `start-shim-beam-free.cmd` | `8802` | `https://opencode.ai/zen/go/v1` |
 | OpenCode Go (MiniMax M4, model pinned) | `start-shim-qwen4-max.cmd` | `8803` | `https://opencode.ai/zen/go/v1` |
 | OpenCode Go (DeepSeek V4.1 Flash) | `start-shim-opencode-dsv41-flash.cmd` | `8798` | `https://opencode.ai/zen/go/v1` |
-| OpenCode Go (Hy4 Flash) | `start-shim-opencode-hy4-flash.cmd` | `8799` | `https://opencode.ai/zen/go/v1` |
+| OpenCode Go (DeepSeek V4.1 Flash Fast) | `start-shim-opencode-dsv41-flash-fast.cmd` | `8799` | `https://opencode.ai/zen/go/v1` |
 
 All of them require `reasoning_content` on assistant messages, so the patcher applies unchanged. The only provider-specific difference is the cache-field layout, which the shim reads either way. To add another provider, copy `start-shim-opencode-kimi.ps1`, change `SHIM_TARGET` + `SHIM_PORT`, add a `.cmd` wrapper and a VBS line, then update this table (and [MCP.md](./MCP.md) if the new provider is an MCP tool).
 
@@ -107,7 +107,7 @@ Set your client's **OpenAI base URL** to the shim's `/v1` endpoint and keep usin
 - OpenCode Go (Beam, model pinned) → `http://127.0.0.1:8802/v1`
 - OpenCode Go (MiniMax M4, model pinned) → `http://127.0.0.1:8803/v1`
 - OpenCode Go (DeepSeek V4.1 Flash) → `http://127.0.0.1:8798/v1`
-- OpenCode Go (Hy4 Flash) → `http://127.0.0.1:8799/v1`
+- OpenCode Go (DeepSeek V4.1 Flash Fast) → `http://127.0.0.1:8799/v1`
 
 No tunnel is required. The shim binds to `127.0.0.1` and is meant for a single machine.
 
