@@ -73,6 +73,13 @@ const FORCE_THINKING_MODE =
   FORCE_THINKING_RAW === 'enabled' || FORCE_THINKING_RAW === 'disabled' || FORCE_THINKING_RAW === 'off' || FORCE_THINKING_RAW === 'strip'
     ? FORCE_THINKING_RAW
     : (/z\.ai|bigmodel/i.test(TARGET) ? 'enabled' : '');
+// Opt-in: strip vendor thinking aliases that some OpenCode Go backends reject.
+// Measured 2026-12-20 on the 8800 subq-savant-1.4-free line: the gateway
+// answers 400 "enable_thinking: cannot be represented by openai-responses" and
+// "reasoning: cannot be represented by openai-responses". Only instances that
+// set SHIM_STRIP_THINKING_ALIASES=1 take this path; unset -> traffic untouched.
+// Used together with SHIM_FORCE_THINKING=strip (which removes "thinking").
+const STRIP_THINKING_ALIASES = (process.env.SHIM_STRIP_THINKING_ALIASES || '').trim() === '1';
 const KEEPALIVE_INTERVAL_MS = Math.max(0, parseInt(process.env.SHIM_KEEPALIVE_MS || '10000', 10));
 const TCP_KEEPALIVE_MS = Math.max(0, parseInt(process.env.SHIM_TCP_KEEPALIVE_MS || '15000', 10));
 const FORCE_MODEL = (process.env.SHIM_FORCE_MODEL || '').trim();
@@ -999,6 +1006,14 @@ if (SHIM_SECRET && (!suppliedKey || !crypto.timingSafeEqual(suppliedDigest, expe
       json.thinking = { type: 'disabled' };
     } else if (json && typeof json === 'object' && FORCE_THINKING_MODE && !json.thinking) {
       json.thinking = { type: FORCE_THINKING_MODE };
+    }
+    if (json && typeof json === 'object' && STRIP_THINKING_ALIASES) {
+      // Opt-in (SHIM_STRIP_THINKING_ALIASES=1): OpenCode Go's subq-savant-1.4-free
+      // (8800 line) rejects these alias fields with 400 "cannot be represented
+      // by openai-responses" (measured 2026-12-20: enable_thinking, reasoning).
+      // Unset on every other instance -> traffic untouched.
+      delete json.enable_thinking;
+      delete json.reasoning;
     }
     if (json && typeof json === 'object' && SHIM_REASONING_EFFORT) {
       json.reasoning_effort = SHIM_REASONING_EFFORT;
