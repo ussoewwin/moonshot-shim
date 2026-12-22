@@ -1,10 +1,10 @@
 # moonshot-shim
 
-A tiny local HTTP proxy that lets any **OpenAI-compatible client** (AutoClaw, Cline, etc.) use **reasoning models** — the **OpenCode Go** catalog (GLM, Kimi K3, DeepSeek V4.1 Flash, DeepSeek V4.1 Flash Fast, SubQ Savant 1.4 Free, MiniMax M4, Beam) and Moonshot's API — with **tool calling**, while keeping the **context-cache hit rate** as high as possible. It also carries an optional **release-time guard** that inspects what a model is about to hand to a tool.
+A tiny local HTTP proxy that lets any **OpenAI-compatible client** (AutoClaw, Cline, etc.) use **reasoning models** — the **OpenCode Go** catalog (GLM, Kimi K3/K3.2, DeepSeek V4.1 Flash, DeepSeek V4.1 Flash Fast, SubQ Savant 1.4 Free, MiniMax M4, Beam) and Moonshot's API — with **tool calling**, while keeping the **context-cache hit rate** as high as possible. It also carries an optional **release-time guard** that inspects what a model is about to hand to a tool.
 
 ```
 client ──▶ http://127.0.0.1:8793/v1 ──▶ https://opencode.ai/zen/go/v1         (GLM-5.3-Flash via OpenCode Go, thinking stripped)
-client ──▶ http://127.0.0.1:8794/v1 ──▶ https://opencode.ai/zen/go/v1         (Kimi via OpenCode Go, currently kimi-k3.1-pro, thinking forced)
+client ──▶ http://127.0.0.1:8794/v1 ──▶ https://opencode.ai/zen/go/v1         (Kimi via OpenCode Go, currently kimi-k3.2-flash, thinking forced)
 client ──▶ http://127.0.0.1:8796/v1 ──▶ https://opencode.ai/zen/go/v1         (glm-5.4 via OpenCode Go, model pinned, thinking stripped)
 client ──▶ http://127.0.0.1:8798/v1 ──▶ https://opencode.ai/zen/go/v1         (DeepSeek V4.1 Flash via OpenCode Go, upstream id deepseek-flash, thinking forced)
 client ──▶ http://127.0.0.1:8799/v1 ──▶ https://opencode.ai/zen/go/v1         (DeepSeek V4.1 Flash Fast via OpenCode Go, model id passed through, thinking forced)
@@ -54,7 +54,7 @@ npm install        # installs undici
 On Windows, use the bundled launchers (each auto-restarts the process if it crashes):
 
 - `start-shim-opencode-glm.cmd` — OpenCode Go (GLM-5.3-Flash) relay on port `8793` (`start-shim-opencode-glm.ps1`).
-- `start-shim-opencode-kimi.cmd` — OpenCode Go (Kimi, currently kimi-k3.1-pro) relay on port `8794` (`start-shim-opencode-kimi.ps1`).
+- `start-shim-opencode-kimi.cmd` — OpenCode Go (Kimi, currently kimi-k3.2-flash) relay on port `8794` (`start-shim-opencode-kimi.ps1`).
 - `start-shim-opencode-glm53.cmd` — OpenCode Go (GLM-5.4, upstream id `glm-5.4`, model pinned) relay on port `8796` (`start-shim-opencode-glm53.ps1`).
 - `start-shim-opencode-dsv41-flash.cmd` — OpenCode Go (DeepSeek V4.1 Flash, upstream id `deepseek-flash`) relay on port `8798` (`start-shim-opencode-dsv41-flash.ps1`).
 - `start-shim-opencode-dsv41-flash-fast.cmd` — OpenCode Go (DeepSeek V4.1 Flash Fast, model id passed through) relay on port `8799` (`start-shim-opencode-dsv41-flash-fast.ps1`).
@@ -84,7 +84,7 @@ The shim is target-agnostic — run one instance per provider, each on its own p
 | Provider | Launcher | Port | `SHIM_TARGET` |
 |---|---|---|---|
 | OpenCode Go (GLM-5.3-Flash) | `start-shim-opencode-glm.cmd` | `8793` | `https://opencode.ai/zen/go/v1` |
-| OpenCode Go (Kimi, currently kimi-k3.1-pro) | `start-shim-opencode-kimi.cmd` | `8794` | `https://opencode.ai/zen/go/v1` |
+| OpenCode Go (Kimi, currently kimi-k3.2-flash) | `start-shim-opencode-kimi.cmd` | `8794` | `https://opencode.ai/zen/go/v1` |
 | OpenCode Go (GLM-5.4, model pinned) | `start-shim-opencode-glm53.cmd` | `8796` | `https://opencode.ai/zen/go/v1` |
 | OpenCode Go (SubQ Savant 1.4 Free) | `start-shim-opencode-subq-savant14.cmd` | `8800` | `https://opencode.ai/zen/go/v1` |
 | Moonshot (generic launcher) | `start-shim.cmd` | `8787` | `https://api.moonshot.ai/v1` |
@@ -100,7 +100,7 @@ All of them require `reasoning_content` on assistant messages, so the patcher ap
 Set your client's **OpenAI base URL** to the shim's `/v1` endpoint and keep using the provider's own API key.
 
 - OpenCode Go (GLM-5.3-Flash) → `http://127.0.0.1:8793/v1`
-- OpenCode Go (Kimi, currently kimi-k3.1-pro) → `http://127.0.0.1:8794/v1`
+- OpenCode Go (Kimi, currently kimi-k3.2-flash) → `http://127.0.0.1:8794/v1`
 - OpenCode Go (GLM-5.4, model pinned) → `http://127.0.0.1:8796/v1`
 - OpenCode Go (SubQ Savant 1.4 Free) → `http://127.0.0.1:8800/v1`
 - Moonshot direct (generic launcher) → `http://127.0.0.1:8787/v1`
