@@ -1,6 +1,6 @@
 # moonshot-shim
 
-A tiny local HTTP proxy that lets any **OpenAI-compatible client** (AutoClaw, Cline, etc.) use **reasoning models** — the **OpenCode Go** catalog (GLM, Kimi K3/K3.2, DeepSeek V4.1 Flash, DeepSeek V4.1 Flash Fast, SubQ Savant 1.4 Free, MiniMax M4, Beam) and Moonshot's API — with **tool calling**, while keeping the **context-cache hit rate** as high as possible. It also carries an optional **release-time guard** that inspects what a model is about to hand to a tool.
+A tiny local HTTP proxy that lets any **OpenAI-compatible client** (AutoClaw, Cline, etc.) use **reasoning models** — the **OpenCode Go** catalog (GLM, Kimi K3/K3.2, DeepSeek V4.1 Flash, DeepSeek V4.1 Flash Fast, MiniMax M4, Beam) and Moonshot's API — with **tool calling**, while keeping the **context-cache hit rate** as high as possible. It also carries an optional **release-time guard** that inspects what a model is about to hand to a tool.
 
 ```
 client ──▶ http://127.0.0.1:8793/v1 ──▶ https://opencode.ai/zen/go/v1         (GLM-5.3-Flash via OpenCode Go, thinking stripped)
@@ -8,7 +8,6 @@ client ──▶ http://127.0.0.1:8794/v1 ──▶ https://opencode.ai/zen/go/v
 client ──▶ http://127.0.0.1:8796/v1 ──▶ https://opencode.ai/zen/go/v1         (glm-5.4 via OpenCode Go, model pinned, thinking stripped)
 client ──▶ http://127.0.0.1:8798/v1 ──▶ https://opencode.ai/zen/go/v1         (DeepSeek V4.1 Flash via OpenCode Go, upstream id deepseek-flash, thinking forced)
 client ──▶ http://127.0.0.1:8799/v1 ──▶ https://opencode.ai/zen/go/v1         (DeepSeek V4.1 Flash Fast via OpenCode Go, model id passed through, thinking forced)
-client ──▶ http://127.0.0.1:8800/v1 ──▶ https://opencode.ai/zen/go/v1         (SubQ Savant 1.4 Free via OpenCode Go, thinking stripped)
 client ──▶ http://127.0.0.1:8802/v1 ──▶ https://opencode.ai/zen/go/v1         (beam-contributor via OpenCode Go, model pinned)
 client ──▶ http://127.0.0.1:8803/v1 ──▶ https://opencode.ai/zen/go/v1         (MiniMax M4 via OpenCode Go, model pinned)
 client ──▶ http://127.0.0.1:8787/v1 ──▶ https://api.moonshot.ai/v1           (Moonshot direct via the generic launcher)
@@ -37,7 +36,7 @@ This shim sits in front of the provider and patches the outgoing request so mult
 - **Cache-break detection** — detects when the shared history is edited or truncated between turns and logs a `[cache-break]` warning, making cache misses easy to diagnose.
 - **Resilience** — retries transient upstream errors, keeps SSE streams alive with keepalive comments, and survives crashes. Every launcher runs under an auto-restart wrapper, and `start-shim-hidden.vbs` starts all instances at logon.
 - **Rate-limit (429/503) absorption** — when the upstream returns `429` (TPM window exceeded / engine overloaded) or `503`, the shim retries the **byte-identical** body with exponential backoff (default 30s / 60s / 120s / 240s, up to 4 attempts) so the client never sees the failure. Retrying the same bytes keeps the provider's prefix cache intact, and OpenClaw-style clients avoid tripping their auth-profile cooldown. Logged as `UPSTREAM RATE-LIMIT RETRY`.
-- **Thinking injection** — GLM/DeepSeek/Kimi reasoning models only emit `reasoning_content` when the request body carries `{"thinking": {"type": "enabled"}}`. Most production instances run with `SHIM_FORCE_THINKING=enabled`, so thinking is on everywhere without client-side changes. GLM (8793/8796) and SubQ (8800) run with `strip` instead, which removes the field for backends that reject it. Controlled by `SHIM_FORCE_THINKING`.
+- **Thinking injection** — GLM/DeepSeek/Kimi reasoning models only emit `reasoning_content` when the request body carries `{"thinking": {"type": "enabled"}}`. Most production instances run with `SHIM_FORCE_THINKING=enabled`, so thinking is on everywhere without client-side changes. GLM (8793/8796) run with `strip` instead, which removes the field for backends that reject it. Controlled by `SHIM_FORCE_THINKING`.
 - **Upstream error bodies are logged and forwarded** — on a 4xx/5xx the upstream body is written to the log (`UPSTREAM ERROR BODY`) and relayed to the client byte-for-byte, so a client message like "the model service rejected the request" can be traced to its actual cause (e.g. `data_inspection_failed`, `Model is unavailable`, quota). Errors previously arrived without the reason and without `content-length`, which left some clients waiting until timeout.
 - **Tool-call guard (opt-in, inspection only)** — `SHIM_GUARD=log` inspects every tool call a model returns before the client can execute it and records the suspicious ones. It never mutates traffic. See the security document linked under [Security](#security).
 
@@ -58,7 +57,6 @@ On Windows, use the bundled launchers (each auto-restarts the process if it cras
 - `start-shim-opencode-glm53.cmd` — OpenCode Go (GLM-5.4, upstream id `glm-5.4`, model pinned) relay on port `8796` (`start-shim-opencode-glm53.ps1`).
 - `start-shim-opencode-dsv41-flash.cmd` — OpenCode Go (DeepSeek V4.1 Flash, upstream id `deepseek-flash`) relay on port `8798` (`start-shim-opencode-dsv41-flash.ps1`).
 - `start-shim-opencode-dsv41-flash-fast.cmd` — OpenCode Go (DeepSeek V4.1 Flash Fast, model id passed through) relay on port `8799` (`start-shim-opencode-dsv41-flash-fast.ps1`).
-- `start-shim-opencode-subq-savant14.cmd` — OpenCode Go (SubQ Savant 1.4 Free) relay on port `8800` (`start-shim-opencode-subq-savant14.ps1`).
 - `start-shim.cmd` / `start-shim.ps1` — generic Moonshot relay on port `8787` (`http://127.0.0.1:8787/v1` → `https://api.moonshot.ai/v1`); port and target follow `SHIM_PORT` / `SHIM_TARGET`.
 - `start-shim-beam-free.cmd` — OpenCode Go (Beam, upstream id `beam-contributor`, model pinned) relay on port `8802` (`start-shim-beam-free.ps1`).
 - `start-shim-qwen4-max.cmd` — OpenCode Go (MiniMax M4, upstream id `minimax-m4`, model pinned) relay on port `8803` (`start-shim-qwen4-max.ps1`).
@@ -86,7 +84,6 @@ The shim is target-agnostic — run one instance per provider, each on its own p
 | OpenCode Go (GLM-5.3-Flash) | `start-shim-opencode-glm.cmd` | `8793` | `https://opencode.ai/zen/go/v1` |
 | OpenCode Go (Kimi, currently kimi-k3.2-flash) | `start-shim-opencode-kimi.cmd` | `8794` | `https://opencode.ai/zen/go/v1` |
 | OpenCode Go (GLM-5.4, model pinned) | `start-shim-opencode-glm53.cmd` | `8796` | `https://opencode.ai/zen/go/v1` |
-| OpenCode Go (SubQ Savant 1.4 Free) | `start-shim-opencode-subq-savant14.cmd` | `8800` | `https://opencode.ai/zen/go/v1` |
 | Moonshot (generic launcher) | `start-shim.cmd` | `8787` | `https://api.moonshot.ai/v1` |
 | OpenCode Go (Beam, model pinned) | `start-shim-beam-free.cmd` | `8802` | `https://opencode.ai/zen/go/v1` |
 | OpenCode Go (MiniMax M4, model pinned) | `start-shim-qwen4-max.cmd` | `8803` | `https://opencode.ai/zen/go/v1` |
@@ -102,7 +99,6 @@ Set your client's **OpenAI base URL** to the shim's `/v1` endpoint and keep usin
 - OpenCode Go (GLM-5.3-Flash) → `http://127.0.0.1:8793/v1`
 - OpenCode Go (Kimi, currently kimi-k3.2-flash) → `http://127.0.0.1:8794/v1`
 - OpenCode Go (GLM-5.4, model pinned) → `http://127.0.0.1:8796/v1`
-- OpenCode Go (SubQ Savant 1.4 Free) → `http://127.0.0.1:8800/v1`
 - Moonshot direct (generic launcher) → `http://127.0.0.1:8787/v1`
 - OpenCode Go (Beam, model pinned) → `http://127.0.0.1:8802/v1`
 - OpenCode Go (MiniMax M4, model pinned) → `http://127.0.0.1:8803/v1`
@@ -132,8 +128,8 @@ All settings are environment variables:
 | `SHIM_RETRY429_BASE_MS` | `30000` | First 429-retry backoff (ms); doubles each attempt |
 | `SHIM_RETRY429_MAX_MS` | `240000` | Cap for 429-retry backoff (ms) |
 | `SHIM_RETRY429_ATTEMPTS` | `4` | Max 429/503 retries per request |
-| `SHIM_FORCE_THINKING` | *(auto)* | `enabled`/`disabled`/`off`/`strip` = force `thinking:{type}` on every body (`off` writes `disabled` — honoured by DeepSeek, **ignored by GLM-5.3+**; `strip` removes `thinking` entirely for upstreams that reject it); empty = auto (inject `enabled` only when `SHIM_TARGET` matches `z.ai`/`bigmodel`). Most production launchers set `enabled`; GLM (8793/8796) and SubQ (8800) set `strip`. |
-| `SHIM_STRIP_THINKING_ALIASES` | *(off)* | `1` = also remove the `enable_thinking` and `reasoning` alias fields from every body. Opt-in for upstreams that reject them with 400 (measured on subq-savant-1.4-free, 8800 line); unset = traffic untouched. |
+| `SHIM_FORCE_THINKING` | *(auto)* | `enabled`/`disabled`/`off`/`strip` = force `thinking:{type}` on every body (`off` writes `disabled` — honoured by DeepSeek, **ignored by GLM-5.3+**; `strip` removes `thinking` entirely for upstreams that reject it); empty = auto (inject `enabled` only when `SHIM_TARGET` matches `z.ai`/`bigmodel`). Most production launchers set `enabled`; GLM (8793/8796) set `strip`. |
+| `SHIM_STRIP_THINKING_ALIASES` | *(off)* | `1` = also remove the `enable_thinking` and `reasoning` alias fields from every body. Opt-in for upstreams that reject them with 400 (measured on subq-savant-1.4-free); unset = traffic untouched. |
 | `SHIM_REASONING_EFFORT` | *(empty)* | If set (e.g. `low`), forces `reasoning_effort` on every body. Z.ai docs: GLM-5.3/FLASH support `max`/`high`/`low` only; `low` = mild inference (cheapest official thought mode). |
 | `SHIM_CACHE_MIN_TOKENS` | `0` | Target prefix length in estimated tokens. When above 0, a request whose prefix is shorter gets deterministic filler appended to the end of the first system message; the leading prefix and the history stay byte-identical. See [md/CACHE_PREFIX_PADDING.en.md](./md/CACHE_PREFIX_PADDING.en.md) |
 | `SHIM_CACHE_PAD_STYLE` | `word` | Filler unit for `SHIM_CACHE_MIN_TOKENS`: `word` or `sentence` |

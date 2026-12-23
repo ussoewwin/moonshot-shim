@@ -1,7 +1,6 @@
 ' start-shim-hidden.vbs
 ' Launches all shim relays hidden at logon (no console windows).
 '   - start-shim-opencode-glm.cmd (AutoClaw <-> OpenCode Go GLM relay, port 8793)
-'   - start-shim-opencode-subq-savant14.cmd (AutoClaw <-> OpenCode Go SubQ Savant 1.4 Free relay, port 8800)
 '   - start-shim-opencode-dsv41-flash.cmd (AutoClaw <-> OpenCode Go DeepSeek V4.1 Flash relay, port 8798)
 '   - start-shim-opencode-dsv41-flash-fast.cmd (AutoClaw <-> OpenCode Go DeepSeek V4.1 Flash Fast relay, port 8799)
 '   - start-img-mcp.cmd          (img-recognition MCP server, port 19690)
@@ -22,7 +21,6 @@ WshShell.Run Chr(34) & fso.BuildPath(baseDir, "start-shim-opencode-kimi.cmd") & 
 WshShell.Run Chr(34) & fso.BuildPath(baseDir, "start-shim-opencode-glm53.cmd") & Chr(34), 0, False
 WshShell.Run Chr(34) & fso.BuildPath(baseDir, "start-shim-opencode-dsv41-flash.cmd") & Chr(34), 0, False
 WshShell.Run Chr(34) & fso.BuildPath(baseDir, "start-shim-opencode-dsv41-flash-fast.cmd") & Chr(34), 0, False
-WshShell.Run Chr(34) & fso.BuildPath(baseDir, "start-shim-opencode-subq-savant14.cmd") & Chr(34), 0, False
 WshShell.Run Chr(34) & fso.BuildPath(baseDir, "start-img-mcp.cmd") & Chr(34), 0, False
 WshShell.Run Chr(34) & fso.BuildPath(baseDir, "start-shim-beam-free.cmd") & Chr(34), 0, False
 WshShell.Run Chr(34) & fso.BuildPath(baseDir, "start-shim-qwen4-max.cmd") & Chr(34), 0, False
